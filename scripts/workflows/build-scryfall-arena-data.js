@@ -1,5 +1,6 @@
 import {cardDataMap, oracleData} from "../lib/loaders.js";
 import {colorIdentity} from "../lib/domain.js";
+import {getSharedKeywords, mapCardDetails} from "../lib/scryfall-card-details.js";
 import {slugify} from "../lib/utils.js";
 import {writeToData} from "../lib/io.js";
 
@@ -8,6 +9,7 @@ const rarities = {c: 0, u: 1, r: 2, m: 3};
 console.time("Loading oracle cards");
 const oracleCards = oracleData();
 console.log(`Found ${oracleCards.length} oracle cards.`);
+const sharedKeywords = getSharedKeywords(oracleCards);
 
 const cardMap = cardDataMap();
 console.log(`Mapped to ${cardMap.size} unique cards.`);
@@ -72,6 +74,11 @@ const OUTPUT_FILES = {
     BAREBONE: {
         fileName: "scryfall_barebone.json",
         mapFunction: (card) => mapCardData(card, true),
+        renderFunction: ({slug, ...rest}) => JSON.stringify([slug, rest])
+    },
+    CARD_DETAILS: {
+        fileName: "scryfall_card_details.json",
+        mapFunction: (card) => mapCardDetails(card, sharedKeywords),
         renderFunction: ({slug, ...rest}) => JSON.stringify([slug, rest])
     },
 };

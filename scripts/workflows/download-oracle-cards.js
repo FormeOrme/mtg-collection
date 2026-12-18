@@ -178,3 +178,5 @@ try {
     console.error(`Bulk download workflow failed: ${error.message}`);
     process.exitCode = 1;
 }
+
+// TODO HANDLE OTAGS
