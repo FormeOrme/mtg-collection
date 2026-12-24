@@ -7,7 +7,7 @@ import { DATA_PATHS, ensureDataDir } from "../lib/io.js";
 
 const SCRYFALL_BULK_URL = "https://api.scryfall.com/bulk-data";
 const FILTER_CONFIG_FILENAME = "scryfall_filter.json";
-const REQUIRED_BULK_TYPES = ["oracle_cards", "default_cards"];
+const REQUIRED_BULK_TYPES = ["oracle_cards", "default_cards", "oracle_tags"];
 const DOWNLOAD_URI_FIELD = "jsonl_download_uri";
 
 function loadFilterSchema() {
@@ -88,8 +88,8 @@ function filterBySchema(value, schema) {
 async function streamAndFilterBulkJson(inputStream, outputStream, schema) {
     const lineReader = readline.createInterface({ input: inputStream, crlfDelay: Infinity });
 
-    let processedCards = 0;
-    let writtenCards = 0;
+    let processedRecords = 0;
+    let writtenRecords = 0;
 
     outputStream.write("[\n");
 
@@ -98,16 +98,16 @@ async function streamAndFilterBulkJson(inputStream, outputStream, schema) {
             continue;
         }
 
-        processedCards += 1;
+        processedRecords += 1;
         const parsedCard = JSON.parse(line);
         const filteredCard = filterBySchema(parsedCard, schema);
 
         if (filteredCard && Object.keys(filteredCard).length > 0) {
-            if (writtenCards > 0) {
+            if (writtenRecords > 0) {
                 outputStream.write(",\n");
             }
             outputStream.write(JSON.stringify(filteredCard));
-            writtenCards += 1;
+            writtenRecords += 1;
         }
     }
 
@@ -116,7 +116,7 @@ async function streamAndFilterBulkJson(inputStream, outputStream, schema) {
         outputStream.end("\n]\n", resolve);
     });
 
-    return { processedCards, writtenCards };
+    return { processedRecords, writtenRecords };
 }
 
 async function downloadAndFilterBulk(entry, schema) {
@@ -137,13 +137,14 @@ async function downloadAndFilterBulk(entry, schema) {
 
     const outputStream = fs.createWriteStream(temporaryDestinationPath);
     const gunzipStream = response.data.pipe(zlib.createGunzip());
-    let processedCards = 0;
-    let writtenCards = 0;
+    let processedRecords = 0;
+    let writtenRecords = 0;
 
     try {
-        const result = await streamAndFilterBulkJson(gunzipStream, outputStream, schema);
-        processedCards = result.processedCards;
-        writtenCards = result.writtenCards;
+        const entrySchema = entry.type === "oracle_tags" ? true : schema;
+        const result = await streamAndFilterBulkJson(gunzipStream, outputStream, entrySchema);
+        processedRecords = result.processedRecords;
+        writtenRecords = result.writtenRecords;
         fs.renameSync(temporaryDestinationPath, destinationPath);
     } catch (error) {
         outputStream.destroy();
@@ -155,7 +156,7 @@ async function downloadAndFilterBulk(entry, schema) {
     }
 
     console.log(
-        `Finished ${entry.type}: processed ${processedCards} cards, wrote ${writtenCards} cards to ${destinationPath}`,
+        `Finished ${entry.type}: processed ${processedRecords} records, wrote ${writtenRecords} records to ${destinationPath}`,
     );
 }
 
@@ -178,5 +179,3 @@ try {
     console.error(`Bulk download workflow failed: ${error.message}`);
     process.exitCode = 1;
 }
-
-// TODO HANDLE OTAGS

@@ -15,6 +15,10 @@ export const oracleData = () => JSON.parse(fs.readFileSync(loadFile("oracle-card
     .filter(legalCards)
     .sort(byReleaseDate);
 
+export const oracleTagsData = () => JSON.parse(fs.readFileSync(loadFile("oracle-tags", "json")));
+
+export const oracleTagBlacklistData = () => JSON.parse(fs.readFileSync(loadFile("oracle_tag_blacklist", "json", "config")));
+
 /** @type {Array|null} In-memory cache for enriched oracle cards */
 let enrichedOracleCache = null;
 

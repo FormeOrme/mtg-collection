@@ -14,6 +14,6 @@ https://cdn.jsdelivr.net/gh/FormeOrme/mtg-collection@latest/data/generated/scryf
 
 ### `scryfall_card_details.json`
 
-Scryfall card details keyed by slug, including `oracle` text, mana cost and value, colors, color identity, `type`, keywords, combined `pt`, loyalty and defense, and face-level details for multi-faced cards. Empty arrays and objects are omitted.
+Scryfall card details keyed by slug, including `oracle` text, mana cost and value, colors, color identity, `type`, keywords, combined `pt`, loyalty and defense, human-readable oracle-tag slugs in `otag` when present, and face-level details for multi-faced cards. Oracle tag exclusions are configured as stable ID-to-slug mappings in `data/config/oracle_tag_blacklist.json`; excluded category tags also exclude their descendants. Cycle tags and tags for Un-set, draft, Planechase, Ante, card-name trivia, and memes are omitted. Empty arrays and objects are omitted.
 
 https://cdn.jsdelivr.net/gh/FormeOrme/mtg-collection@latest/data/generated/scryfall_card_details.json

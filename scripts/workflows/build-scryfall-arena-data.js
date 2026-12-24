@@ -1,6 +1,6 @@
-import {cardDataMap, oracleData} from "../lib/loaders.js";
+import {cardDataMap, oracleData, oracleTagBlacklistData, oracleTagsData} from "../lib/loaders.js";
 import {colorIdentity} from "../lib/domain.js";
-import {getSharedKeywords, mapCardDetails} from "../lib/scryfall-card-details.js";
+import {getOracleTagsByOracleId, getSharedKeywords, mapCardDetails} from "../lib/scryfall-card-details.js";
 import {slugify} from "../lib/utils.js";
 import {writeToData} from "../lib/io.js";
 
@@ -10,6 +10,8 @@ console.time("Loading oracle cards");
 const oracleCards = oracleData();
 console.log(`Found ${oracleCards.length} oracle cards.`);
 const sharedKeywords = getSharedKeywords(oracleCards);
+const oracleTagBlacklistIds = new Set(Object.keys(oracleTagBlacklistData()));
+const oracleTagsByOracleId = getOracleTagsByOracleId(oracleTagsData(), oracleTagBlacklistIds);
 
 const cardMap = cardDataMap();
 console.log(`Mapped to ${cardMap.size} unique cards.`);
@@ -78,7 +80,7 @@ const OUTPUT_FILES = {
     },
     CARD_DETAILS: {
         fileName: "scryfall_card_details.json",
-        mapFunction: (card) => mapCardDetails(card, sharedKeywords),
+        mapFunction: (card) => mapCardDetails(card, sharedKeywords, oracleTagsByOracleId),
         renderFunction: ({slug, ...rest}) => JSON.stringify([slug, rest])
     },
 };

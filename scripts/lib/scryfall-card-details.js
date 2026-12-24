@@ -31,6 +31,45 @@ export function getSharedKeywords(cards) {
         .map(([keyword]) => keyword));
 }
 
+export function getOracleTagsByOracleId(tags, excludedTagIds = new Set()) {
+    const tagsByOracleId = new Map();
+    const tagsById = new Map(tags
+        .filter((tag) => typeof tag.id === "string")
+        .map((tag) => [tag.id, tag]));
+    const excludedIds = new Set(excludedTagIds);
+    const pendingExcludedIds = [...excludedIds];
+
+    while (pendingExcludedIds.length > 0) {
+        const tag = tagsById.get(pendingExcludedIds.pop());
+        for (const childId of tag?.child_ids ?? []) {
+            if (!excludedIds.has(childId)) {
+                excludedIds.add(childId);
+                pendingExcludedIds.push(childId);
+            }
+        }
+    }
+
+    for (const tag of tags) {
+        if (typeof tag.id !== "string" || typeof tag.slug !== "string"
+            || !Array.isArray(tag.taggings) || excludedIds.has(tag.id)
+            || tag.slug.startsWith("cycle-")) {
+            continue;
+        }
+        for (const tagging of tag.taggings) {
+            if (!tagging?.oracle_id) {
+                continue;
+            }
+            const cardTags = tagsByOracleId.get(tagging.oracle_id) ?? [];
+            cardTags.push(tag.slug);
+            tagsByOracleId.set(tagging.oracle_id, cardTags);
+        }
+    }
+    for (const cardTags of tagsByOracleId.values()) {
+        cardTags.sort();
+    }
+    return tagsByOracleId;
+}
+
 function pickFields(card, fields, sharedKeywords) {
     const details = Object.fromEntries(fields
         .filter(([source]) => card[source] !== undefined
@@ -64,12 +103,17 @@ function omitEmptyContainers(value) {
     return value;
 }
 
-export function mapCardDetails(card, sharedKeywords) {
-    return omitEmptyContainers({
+export function mapCardDetails(card, sharedKeywords, tagsByOracleId = new Map()) {
+    const details = omitEmptyContainers({
         slug: slugify(card.name),
         ...pickFields(card, CARD_DETAIL_FIELDS, sharedKeywords),
         ...(Array.isArray(card.card_faces) ? {
             card_faces: card.card_faces.map((face) => pickFields(face, CARD_FACE_DETAIL_FIELDS, sharedKeywords))
         } : {}),
     });
+    const otags = tagsByOracleId.get(card.oracle_id) ?? [];
+    return {
+        ...details,
+        ...(otags.length > 0 ? {otag: otags} : {}),
+    };
 }
